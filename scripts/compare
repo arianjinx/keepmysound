@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Side by side idle cost of running audio switchers on this Mac: memory footprint and CPU over a window
 # while a very quiet sound plays. Usage: scripts/compare [idle seconds] <process name>... such as
-# scripts/compare 20 KeepMySound "Rival" Rival. Start each app yourself first; quit the rest, so one
+# scripts/compare 20 KeepMySound OtherSwitcher. Start each app yourself first; quit the rest, so one
 # app is measured at a time and none skews another. Each app gets the same window, in the order given.
 set -euo pipefail
 idle=${1:?usage: scripts/compare <idle seconds> <process name>...}

@@ -22,7 +22,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/KeepMySound.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items. A first bundle compiles the icon with `scripts/icon.sh`.
 - Benchmark: `bun run bench`. It launches the packaged app fresh several times, flips the default output itself and prints medians. Quit the installed KeepMySound first.
-- Side by side: `scripts/compare <seconds> KeepMySound Rival Rival` with each app running.
+- Side by side: `scripts/compare <seconds> KeepMySound <process name>...` with each app running, such as the apps it replaces.
 - Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`. On Linux with a Swift 6.2 toolchain, `VERIFY_SKIP_APP=1` still runs `swift test`, because the core needs no Mac. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
 - Score: `scripts/score --no-gate` for R1 to R3, `--bench` for R4 to R6, `--rivals` for R7. It prints one JSON object.
 

@@ -3,7 +3,7 @@
 # Usage: scripts/score [--no-gate] [--bench] [--rivals] [--all]
 #   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
 #   --bench    also run scripts/bench for R4 to R6 (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
-#   --rivals   also run scripts/compare for R7 against the apps in SCORE_RIVALS (default "Rival Rival"),
+#   --rivals   also run scripts/compare for R7 against the apps in SCORE_RIVALS (empty by default),
 #              which must be running, with KeepMySound running too
 #   --all      list every failing case of R1 to R3 under "fails", not only first_fail
 set -euo pipefail
@@ -91,8 +91,10 @@ if [ $bench = 1 ]; then
   fi
 fi
 
-if [ $rivals = 1 ]; then
-  read -ra names <<<"${SCORE_RIVALS:-Rival Rival}"
+if [ $rivals = 1 ] && [ -z "${SCORE_RIVALS:-}" ]; then
+  r7=$(jq -cn '{name: "Rivals", score: "not measured", first_fail: "not measured: set SCORE_RIVALS to the process names to compare"}')
+elif [ $rivals = 1 ]; then
+  read -ra names <<<"$SCORE_RIVALS"
   scripts/compare "${SCORE_IDLE:-20}" KeepMySound "${names[@]}" >"$tmp/compare" 2>&1 || true
   field() { awk -v n="$1" -v k="$2" -F'[ =]' '$1 == n":" { for (i = 2; i < NF; i++) if ($i == k) { print $(i + 1); exit } }' "$tmp/compare"; }
   mine_mb=$(field KeepMySound footprint_mb) mine_cpu=$(field KeepMySound "cpu_ms_per_${SCORE_IDLE:-20}s")

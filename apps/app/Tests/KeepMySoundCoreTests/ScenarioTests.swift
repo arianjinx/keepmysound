@@ -1,7 +1,7 @@
 import Testing
 import KeepMySoundCore
 
-/// The maker's own setup, which KeepMySound replaces a script watcher for: the FIFINE mic as input,
+/// The maker's own setup, which KeepMySound replaces the maker's old watcher script for: the FIFINE mic as input,
 /// the ROBOT speaker as output and alert sound, re-applied whenever a device comes or goes.
 @Suite struct Scenario {
   func start() -> (World, Enforcer) {

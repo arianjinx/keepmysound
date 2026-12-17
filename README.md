@@ -66,10 +66,6 @@ bun run install:app
 
 This is a personal project. Open an issue before you send a pull request.
 
-## Credits
-
-The ranked-list idea comes from the open-source switchers [another switcher](other switchers), another switcher, another switcher and another switcher (all MIT). KeepMySound copies no code from them, and none from any other app. Its switching rules were written from scratch.
-
 ## License
 
 [MIT](LICENSE), © 2026 Arian Pradana.

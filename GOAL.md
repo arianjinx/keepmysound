@@ -7,11 +7,11 @@ KeepMySound climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a
 | R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes on the Mac | yes |
 | R1 | Rules | Never wrong | rules of the switching model held by a seeded property test in the `Properties` suite, of the 6 below | 6/6 on the Mac | 6/6 |
 | R2 | Package | Never wrong | checks the packaged `dist/KeepMySound.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.keepmysound`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 on the Mac | 6/6 |
-| R3 | Scenarios | Never wrong | tests of the `Scenario` suite that pass: the owner's setup of a script watcher that forced his FIFINE mic as input and the ROBOT speaker as output and alert sound | 15/15 on Linux | all of them |
+| R3 | Scenarios | Never wrong | tests of the `Scenario` suite that pass: the owner's setup of the maker's old watcher script that forced his FIFINE mic as input and the ROBOT speaker as output and alert sound | 15/15 on Linux | all of them |
 | R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB idle and 0 ms of CPU over the idle window while a quiet sound plays | 12.9 MB, 7.3 ms | under 20 MB, 0 ms |
 | R5 | Start | Never slow | `--bench`: launch to the right default output in under 100 ms | 200.1 ms | under 100 ms |
 | R6 | Switch-back | Never slow | `--bench`: from another device taking the output to the output back on the ranked device, under 100 ms | 38.7 ms | under 100 ms |
-| R7 | Rivals | Never slow | `--rivals`: side by side on one Mac, while a quiet sound plays, KeepMySound's footprint is lower and its CPU no higher than Rival's and Rival's | not measured | 2/2 |
+| R7 | Rivals | Never slow | `--rivals`: side by side on one Mac, while a quiet sound plays, KeepMySound's footprint is lower and its CPU no higher than each app it replaces | not measured | all of them |
 | R8 | Taste | A person | the owner signs off on the menu, the Settings lists and how a switch feels | manual | the owner's yes |
 
 The Linux numbers are the only ones measured in the orb, at the first commit. Every other baseline waits for the Mac pass, and is filled from its first `scripts/score` run, once, and never overwritten.
@@ -33,7 +33,7 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/K
 
 ## Measuring
 
-- `scripts/score --no-gate` measures R1 to R3 in a few seconds, and R2 rebuilds the app. `--bench` adds R4 to R6: it flips the default output device for a few seconds per run and plays a very quiet sound, so run it on a Mac with two output devices that are not HDMI or DisplayPort, with the installed KeepMySound quit. `--rivals` adds R7 and needs KeepMySound, Rival and Rival each running while it measures. Rival's and Rival's process names are in `SCORE_RIVALS`; fix them if they differ on the Mac. `--all` lists every failing case, not only the first.
+- `scripts/score --no-gate` measures R1 to R3 in a few seconds, and R2 rebuilds the app. `--bench` adds R4 to R6: it flips the default output device for a few seconds per run and plays a very quiet sound, so run it on a Mac with two output devices that are not HDMI or DisplayPort, with the installed KeepMySound quit. `--rivals` adds R7 and needs KeepMySound and the apps it replaces each running while it measures. Put their process names in `SCORE_RIVALS`; it is empty by default, and then R7 prints not measured. `--all` lists every failing case, not only the first.
 - R4 to R7 need the audio devices to themselves, so one agent climbs this repo at a time.
 - A speed claim needs at least 6 interleaved pairs through `scripts/bench`, each from a fresh `scripts/bundle.sh` of the same commit. One `scripts/score --bench` run is a baseline, not a claim that a change is faster.
 - Where to look: for R1 and R3, the rule above and `apps/app/Sources/KeepMySoundCore/`. For R2, `scripts/bundle.sh`. For R4 to R6, `Controller.swift` and `HAL.swift`: the debounce, the write and the listeners.
