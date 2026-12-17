@@ -29,6 +29,14 @@ public struct Enforcer: Sendable {
   private var devices: Set<String>?
   private var seen: [Side: String] = [:]
   private var fights = FightGuard()
+  /// When a device last came or went, and when the output last moved and to which device's name.
+  private var deviceChange = -Double.infinity
+  private var outputMove: (name: String, at: Double)?
+
+  /// macOS often reports a device coming or going, then moves a default a moment later, and it moves the
+  /// input a moment after a hand pick of a headset as output. A default that moves within this many seconds
+  /// of its cause is that cause's doing, not a person's pick, whether it arrives in the same look or the next.
+  public static let echo = 3.0
 
   public init(settings: Settings) { self.settings = settings }
 
@@ -45,17 +53,22 @@ public struct Enforcer: Sendable {
     let changed = present != devices
     devices = present
     if changed { holds.removeAll() }
+    if changed, !first { deviceChange = now }
+    let caused = now - deviceChange < Self.echo
     var settled = snapshot.defaults[.output]
-    let movedOutput = !first && seen[.output] != settled ? snapshot.devices.first { $0.uid == settled }?.name : nil
+    if !first, seen[.output] != settled, let moved = snapshot.devices.first(where: { $0.uid == settled }) {
+      outputMove = (moved.name, now)
+    }
     for side in Side.allCases {
       let current = snapshot.defaults[side]
       let taken = !first && seen[side] != current && snapshot.devices.contains { $0.uid == current }
-      let followedOutput = side == .input && taken && movedOutput != nil
-        && snapshot.devices.first { $0.uid == current }?.name == movedOutput
+      let followedOutput = side == .input && taken && outputMove.map { move in
+        now - move.at < Self.echo && snapshot.devices.first { $0.uid == current }?.name == move.name
+      } == true
       seen[side] = current
       let decision = decision(for: side, snapshot, settled: settled)
       guard !isPaused, holds[side] == nil, case .switchTo(let device) = decision else { continue }
-      if taken, !followedOutput, !changed, !bench {
+      if taken, !followedOutput, !caused, !bench {
         holds[side] = .manual
         continue
       }

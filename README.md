@@ -29,7 +29,7 @@ Change any list in Settings, from the menu bar icon. Each list is saved by devic
 What it does and does not do:
 
 - **A missing device is left alone.** If your first choice is not connected, KeepMySound leaves whatever macOS picked. When the device comes back, it selects it again within about a second.
-- **A manual pick holds.** If you pick a device yourself in System Settings, KeepMySound leaves it until a device connects or disconnects. Then it applies your lists again.
+- **A manual pick holds.** If you pick a device yourself in System Settings, KeepMySound leaves it until a device connects or disconnects. Then it applies your lists again. A change macOS makes in the first 3 seconds after a device connects or disconnects is not your pick, so it is switched back.
 - **Pause is one click.** Choose Pause KeepMySound in the menu to stop all switching. Choose it again to resume. Apply Now lifts a hold and applies your lists.
 - **It stops fights.** If a device takes a default back 3 times in 30 seconds, KeepMySound pauses that side and shows one notification with Undo, instead of fighting forever.
 - **HDMI and DisplayPort outputs never win**, unless you rank them yourself. A monitor with no speakers shows up as an audio device, and it comes back on every wake.

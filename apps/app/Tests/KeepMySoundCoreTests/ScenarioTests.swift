@@ -77,6 +77,52 @@ import KeepMySoundCore
     #expect(world.defaults[.alert] == "robot")
   }
 
+  @Test func `a monitor that wakes and takes the output a moment later is sent back`() {
+    var (world, enforcer) = start()
+    world.unplug(monitor)
+    world.look(&enforcer)
+    world.plug(monitor)
+    world.look(&enforcer)
+    world.defaults[.output] = "monitor"
+    world.defaults[.alert] = "monitor"
+    world.look(&enforcer, after: 0.4)
+    #expect(world.defaults[.output] == "robot")
+    #expect(world.defaults[.alert] == "robot")
+    #expect(enforcer.holds.isEmpty)
+  }
+
+  @Test func `when the fifine leaves and macOS moves the input to the robot mic a moment later, the mac's own mic replaces it`() {
+    var (world, enforcer) = start()
+    world.unplug(fifine)
+    world.look(&enforcer)
+    world.defaults[.input] = "robot"
+    world.look(&enforcer, after: 0.4)
+    #expect(world.defaults[.input] == "mic")
+    #expect(enforcer.holds.isEmpty)
+  }
+
+  @Test func `picking the robot by hand, then macOS moving the input to its mic a moment later, puts the input back on the fifine`() {
+    var (world, enforcer) = start()
+    world.defaults[.output] = "speakers"
+    world.look(&enforcer)
+    world.defaults[.output] = "robot"
+    world.look(&enforcer)
+    world.defaults[.input] = "robot"
+    world.look(&enforcer, after: 0.4)
+    #expect(world.defaults[.input] == "fifine")
+    #expect(enforcer.holds[.input] == nil)
+  }
+
+  @Test func `a pick by hand a few seconds after a device connects still holds`() {
+    var (world, enforcer) = start()
+    world.plug(airpods)
+    world.look(&enforcer)
+    world.defaults[.output] = "airpods"
+    world.look(&enforcer, after: Enforcer.echo + 1)
+    #expect(world.defaults[.output] == "airpods")
+    #expect(enforcer.holds[.output] == .manual)
+  }
+
   @Test func `a monitor is never chosen when the robot is away`() {
     var world = World(devices: [speakers, monitor], defaults: [.output: "monitor", .alert: "monitor"])
     var enforcer = Enforcer(settings: .standard)
