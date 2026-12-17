@@ -46,17 +46,20 @@ public struct Enforcer: Sendable {
     devices = present
     if changed { holds.removeAll() }
     var settled = snapshot.defaults[.output]
+    let movedOutput = !first && seen[.output] != settled ? snapshot.devices.first { $0.uid == settled }?.name : nil
     for side in Side.allCases {
       let current = snapshot.defaults[side]
       let taken = !first && seen[side] != current && snapshot.devices.contains { $0.uid == current }
+      let followedOutput = side == .input && taken && movedOutput != nil
+        && snapshot.devices.first { $0.uid == current }?.name == movedOutput
       seen[side] = current
       let decision = decision(for: side, snapshot, settled: settled)
       guard !isPaused, holds[side] == nil, case .switchTo(let device) = decision else { continue }
-      if taken, !changed, !bench {
+      if taken, !followedOutput, !changed, !bench {
         holds[side] = .manual
         continue
       }
-      if taken, !bench, fights.record(side, at: now) == .pause {
+      if taken, !followedOutput, !bench, fights.record(side, at: now) == .pause {
         holds[side] = .fight
         effects.append(.paused(side))
         continue

@@ -97,6 +97,49 @@ import KeepMySoundCore
     #expect(enforcer.holds.isEmpty)
   }
 
+  @Test func `picking the robot as output by hand puts the input back on the fifine when macOS flips it`() {
+    var (world, enforcer) = start()
+    world.defaults[.output] = "speakers"
+    world.look(&enforcer)
+    world.defaults[.output] = "robot"
+    world.defaults[.input] = "robot"
+    world.look(&enforcer)
+    #expect(world.defaults[.input] == "fifine")
+    #expect(enforcer.holds[.input] == nil)
+  }
+
+  @Test func `a flip that follows an output pick is not counted by the fight guard`() {
+    var (world, enforcer) = start()
+    for _ in 0..<5 {
+      world.defaults[.output] = "speakers"
+      world.look(&enforcer)
+      world.defaults[.output] = "robot"
+      world.defaults[.input] = "robot"
+      world.look(&enforcer)
+      #expect(world.defaults[.input] == "fifine")
+    }
+    #expect(enforcer.holds[.input] == nil)
+  }
+
+  @Test func `an input picked by hand alone holds, even to the robot mic`() {
+    var (world, enforcer) = start()
+    world.defaults[.input] = "robot"
+    #expect(world.look(&enforcer).isEmpty)
+    #expect(world.defaults[.input] == "robot")
+    #expect(enforcer.holds[.input] == .manual)
+  }
+
+  @Test func `an input picked by hand while the output moves to another device holds`() {
+    var (world, enforcer) = start()
+    world.defaults[.output] = "speakers"
+    world.look(&enforcer)
+    world.defaults[.output] = "robot"
+    world.defaults[.input] = "mic"
+    world.look(&enforcer)
+    #expect(world.defaults[.input] == "mic")
+    #expect(enforcer.holds[.input] == .manual)
+  }
+
   @Test func `pause stops every switch and resume applies them`() {
     var (world, enforcer) = start()
     enforcer.isPaused = true
