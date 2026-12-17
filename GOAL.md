@@ -4,13 +4,13 @@ KeepMySound climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a
 
 | Rung | Name | Law | Score (higher is better) | Baseline | Frontier |
 |---|---|---|---|---|---|
-| R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | not measured | yes |
-| R1 | Rules | Never wrong | rules of the switching model held by a seeded property test in the `Properties` suite, of the 6 below | not measured | 6/6 |
-| R2 | Package | Never wrong | checks the packaged `dist/KeepMySound.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.keepmysound`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | not measured | 6/6 |
+| R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes on the Mac | yes |
+| R1 | Rules | Never wrong | rules of the switching model held by a seeded property test in the `Properties` suite, of the 6 below | 6/6 on the Mac | 6/6 |
+| R2 | Package | Never wrong | checks the packaged `dist/KeepMySound.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.keepmysound`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 on the Mac | 6/6 |
 | R3 | Scenarios | Never wrong | tests of the `Scenario` suite that pass: the owner's setup of a script watcher that forced his FIFINE mic as input and the ROBOT speaker as output and alert sound | 15/15 on Linux | all of them |
-| R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB idle and 0 ms of CPU over the idle window while a quiet sound plays | not measured | under 20 MB, 0 ms |
-| R5 | Start | Never slow | `--bench`: launch to the right default output in under 100 ms | not measured | under 100 ms |
-| R6 | Switch-back | Never slow | `--bench`: from another device taking the output to the output back on the ranked device, under 100 ms | not measured | under 100 ms |
+| R4 | Floor | Never slow | `--bench`: physical footprint under 20 MB idle and 0 ms of CPU over the idle window while a quiet sound plays | 12.9 MB, 7.3 ms | under 20 MB, 0 ms |
+| R5 | Start | Never slow | `--bench`: launch to the right default output in under 100 ms | 200.1 ms | under 100 ms |
+| R6 | Switch-back | Never slow | `--bench`: from another device taking the output to the output back on the ranked device, under 100 ms | 38.7 ms | under 100 ms |
 | R7 | Rivals | Never slow | `--rivals`: side by side on one Mac, while a quiet sound plays, KeepMySound's footprint is lower and its CPU no higher than Rival's and Rival's | not measured | 2/2 |
 | R8 | Taste | A person | the owner signs off on the menu, the Settings lists and how a switch feels | manual | the owner's yes |
 
