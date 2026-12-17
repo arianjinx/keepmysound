@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Measures the packaged KeepMySound, launched fresh for each run, and prints medians.
+# Usage: scripts/bench [runs] [idle seconds]. Builds dist/KeepMySound.app first if missing. It changes the
+# default output device for a few seconds per run and plays a very quiet sound, so run it on a Mac with two
+# output devices that are not HDMI or DisplayPort, with the installed KeepMySound quit.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runs=${1:-5}; idle=${2:-20}
+mkdir -p .build
+swiftc -O scripts/bench.swift -o .build/bench
+[ -x dist/KeepMySound.app/Contents/MacOS/KeepMySound ] || scripts/bundle.sh >/dev/null
+.build/bench "$runs" "$idle" dist/KeepMySound.app/Contents/MacOS/KeepMySound

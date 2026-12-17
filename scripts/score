@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# The meter for GOAL.md. Prints one JSON object: each rung's score and its first failing case.
+# Usage: scripts/score [--no-gate] [--bench] [--rivals] [--all]
+#   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
+#   --bench    also run scripts/bench for R4 to R6 (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
+#   --rivals   also run scripts/compare for R7 against the apps in SCORE_RIVALS (default "Rival Rival"),
+#              which must be running, with KeepMySound running too
+#   --all      list every failing case of R1 to R3 under "fails", not only first_fail
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gate=1 bench=0 rivals=0 all=0
+for arg in "$@"; do
+  case $arg in
+    --no-gate) gate=0 ;;
+    --bench) bench=1 ;;
+    --rivals) rivals=1 ;;
+    --all) all=1 ;;
+    *) echo "score: unknown flag $arg" >&2; exit 2 ;;
+  esac
+done
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+r0=skipped
+if [ $gate = 1 ]; then
+  if scripts/verify.sh >"$tmp/gate" 2>&1; then r0=yes; else r0=no; fi
+fi
+
+# R1: each rule of the switching model has a seeded property test in the Properties suite that passes.
+rules=(
+  "a switch always lands on a connected device that serves the side"
+  "an unranked HDMI or DisplayPort output never wins"
+  "the fifine is the input whenever it is connected and nothing was picked by hand"
+  "the robot mic is the input only when nothing but an iPhone is below it"
+  "one look settles everything, and a second look has nothing to do"
+  "a pause never writes anything"
+)
+swift test --package-path apps/app >"$tmp/tests" 2>&1 || true
+r1_pass=0 r1_fails=()
+for rule in "${rules[@]}"; do
+  if grep -qF "✔ Test \"$rule\" passed" "$tmp/tests"; then
+    r1_pass=$((r1_pass + 1))
+  else
+    r1_fails+=("no passing property test named \"$rule\"")
+  fi
+done
+
+# R2: the packaged app is what the menubar standard says it is.
+r2_fails=()
+check() { "${@:2}" >/dev/null 2>&1 || r2_fails+=("$1"); }
+app=dist/KeepMySound.app plist=dist/KeepMySound.app/Contents/Info.plist
+plist_get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
+check "scripts/bundle.sh fails" scripts/bundle.sh
+check "codesign --verify --strict fails on $app" codesign --verify --strict "$app"
+check "bundle id is not me.arianpradana.keepmysound" test "$(plist_get CFBundleIdentifier)" = me.arianpradana.keepmysound
+check "LSUIElement is not true, so a Dock icon shows" test "$(plist_get LSUIElement)" = true
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+check "CFBundleShortVersionString is not package.json's $version" test "$(plist_get CFBundleShortVersionString)" = "$version"
+minimum=$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' apps/app/Package.swift)
+check "LSMinimumSystemVersion is not the $minimum that apps/app/Package.swift targets" test "$(plist_get LSMinimumSystemVersion)" = "$minimum"
+r2_total=6 r2_pass=$((6 - ${#r2_fails[@]}))
+
+# R3: the owner's own setup, as scenarios: every test of the Scenario suite passes.
+r3_fails=() r3_total=0
+while IFS= read -r name; do
+  r3_total=$((r3_total + 1))
+  grep -qF "✔ Test \"$name\" passed" "$tmp/tests" || r3_fails+=("scenario \"$name\" does not pass")
+done < <(sed -n 's/.*@Test func `\(.*\)`().*/\1/p' apps/app/Tests/KeepMySoundCoreTests/ScenarioTests.swift)
+r3_pass=$((r3_total - ${#r3_fails[@]}))
+
+r4=null r5=null r6=null r7=null
+metric() { awk -v key="$1" '/^  launch/ { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] ~ "^" key) { print kv[2]; exit } } }' "$tmp/bench"; }
+if [ $bench = 1 ]; then
+  scripts/bench "${SCORE_RUNS:-5}" "${SCORE_IDLE:-20}" >"$tmp/bench" 2>&1
+  if grep -q skipped "$tmp/bench"; then
+    skipped=$(jq -cn '{score: "not measured", first_fail: "the bench needs two outputs that are not HDMI or DisplayPort"}')
+    r4=$(jq -cn --argjson s "$skipped" '{name: "Floor"} + $s') r5=$(jq -cn --argjson s "$skipped" '{name: "Start"} + $s') r6=$(jq -cn --argjson s "$skipped" '{name: "Switch-back"} + $s')
+  else
+    idle_s=${SCORE_IDLE:-20}
+    footprint=$(metric footprint_mb)
+    cpu=$(awk -v v="$(metric idle_cpu_ms)" 'BEGIN { printf "%.1f", v }')
+    r4_fail=""
+    awk -v a="$footprint" 'BEGIN { exit !(a < 20) }' || r4_fail="footprint $footprint MB, the floor is under 20 MB"
+    awk -v a="$cpu" 'BEGIN { exit !(a < 1) }' || r4_fail=${r4_fail:-"$cpu ms of CPU in ${idle_s}s idle while audio plays, the floor is 0"}
+    r4=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" --arg f "$r4_fail" '{name: "Floor", footprint_mb: ($mb | tonumber), idle_cpu_ms: ($cpu | tonumber), frontier: "under 20 MB and 0 ms CPU", first_fail: (if $f == "" then null else $f end)}')
+    launch=$(metric launch_to_output_ms)
+    r5=$(jq -cn --arg v "$launch" '{name: "Start", ms: ($v | tonumber), frontier: "under 100 ms", first_fail: (if ($v | tonumber) < 100 then null else "launch to the right default output took \($v) ms, the bar is 100" end)}')
+    back=$(metric switch_back_ms)
+    r6=$(jq -cn --arg v "$back" '{name: "Switch-back", ms: ($v | tonumber), frontier: "under 100 ms", first_fail: (if ($v | tonumber) < 100 then null else "switch-back took \($v) ms, the bar is 100" end)}')
+  fi
+fi
+
+if [ $rivals = 1 ]; then
+  read -ra names <<<"${SCORE_RIVALS:-Rival Rival}"
+  scripts/compare "${SCORE_IDLE:-20}" KeepMySound "${names[@]}" >"$tmp/compare" 2>&1 || true
+  field() { awk -v n="$1" -v k="$2" -F'[ =]' '$1 == n":" { for (i = 2; i < NF; i++) if ($i == k) { print $(i + 1); exit } }' "$tmp/compare"; }
+  mine_mb=$(field KeepMySound footprint_mb) mine_cpu=$(field KeepMySound "cpu_ms_per_${SCORE_IDLE:-20}s")
+  r7_pass=0 r7_fail="" r7_by=()
+  for rival in "${names[@]}"; do
+    theirs_mb=$(field "$rival" footprint_mb) theirs_cpu=$(field "$rival" "cpu_ms_per_${SCORE_IDLE:-20}s")
+    if [ -z "$mine_mb" ] || [ -z "$theirs_mb" ] || [ "$mine_mb" = unknown ] || [ "$theirs_mb" = unknown ]; then
+      r7_fail=${r7_fail:-"$rival or KeepMySound was not running, so there is no side-by-side number"}
+      continue
+    fi
+    r7_by+=("$rival=${theirs_mb}MB/${theirs_cpu}ms")
+    if awk -v a="$mine_mb" -v b="$theirs_mb" -v c="$mine_cpu" -v d="$theirs_cpu" 'BEGIN { exit !(a < b && c <= d) }'; then
+      r7_pass=$((r7_pass + 1))
+    else
+      r7_fail=${r7_fail:-"KeepMySound ${mine_mb} MB and ${mine_cpu} ms against $rival ${theirs_mb} MB and ${theirs_cpu} ms"}
+    fi
+  done
+  r7=$(jq -cn --argjson p $r7_pass --argjson t "${#names[@]}" --arg by "${r7_by[*]:-}" --arg f "$r7_fail" '{name: "Rivals", score: "\($p)/\($t)", pass: $p, total: $t, rivals: $by, first_fail: (if $f == "" then null else $f end)}')
+fi
+
+list() { if [ $# = 0 ]; then echo '[]'; else printf '%s\n' "$@" | jq -R . | jq -sc .; fi; }
+r1_list=$(list ${r1_fails[@]+"${r1_fails[@]}"}) r2_list=$(list ${r2_fails[@]+"${r2_fails[@]}"}) r3_list=$(list ${r3_fails[@]+"${r3_fails[@]}"})
+jq -cn \
+  --arg commit "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo +dirty)" \
+  --arg machine "$(uname -s) $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
+  --arg r0 "$r0" --argjson r1p $r1_pass --argjson r1t ${#rules[@]} --argjson r1f "$r1_list" \
+  --argjson r2p $r2_pass --argjson r2t $r2_total --argjson r2f "$r2_list" \
+  --argjson r3p $r3_pass --argjson r3t $r3_total --argjson r3f "$r3_list" --argjson all $all \
+  --argjson r4 "$r4" --argjson r5 "$r5" --argjson r6 "$r6" --argjson r7 "$r7" '
+  def rung(name; p; t; f): {name: name, score: "\(p)/\(t)", pass: p, total: t, first_fail: (f[0] // null)} + (if $all == 1 then {fails: f} else {} end);
+  {commit: $commit, machine: $machine, R0: {name: "Gate", score: $r0}, R1: rung("Rules"; $r1p; $r1t; $r1f), R2: rung("Package"; $r2p; $r2t; $r2f),
+   R3: rung("Scenarios"; $r3p; $r3t; $r3f),
+   R4: ($r4 // {name: "Floor", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R5: ($r5 // {name: "Start", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R6: ($r6 // {name: "Switch-back", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R7: ($r7 // {name: "Rivals", score: "not measured", first_fail: "run scripts/score --rivals with each app running"}),
+   R8: {name: "Taste", score: "manual", first_fail: "the owner has not signed off"}}'

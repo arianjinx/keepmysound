@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Side by side idle cost of running audio switchers on this Mac: memory footprint and CPU over a window
+# while a very quiet sound plays. Usage: scripts/compare [idle seconds] <process name>... such as
+# scripts/compare 20 KeepMySound "Rival" Rival. Start each app yourself first; quit the rest, so one
+# app is measured at a time and none skews another. Each app gets the same window, in the order given.
+set -euo pipefail
+idle=${1:?usage: scripts/compare <idle seconds> <process name>...}
+shift
+[ $# -gt 0 ] || { echo "compare: name at least one running process" >&2; exit 2; }
+(while :; do afplay -v 0.01 /System/Library/Sounds/Submarine.aiff; done) &
+audio=$!
+trap 'kill "$audio" 2>/dev/null; pkill -x afplay 2>/dev/null || true' EXIT
+sleep 3
+for name in "$@"; do
+  pid=$(pgrep -nx "$name" || true)
+  [ -n "$pid" ] || { echo "$name: not running"; continue; }
+  footprint_mb=$(footprint -p "$pid" 2>/dev/null | awk '/Footprint:/ { v = $2; if ($3 ~ /^KB/) v /= 1024; else if ($3 ~ /^GB/) v *= 1024; printf "%.1f", v; exit }')
+  cpu_before=$(ps -o cputime= -p "$pid" | awk -F'[:.]' '{ print ($1 * 60 + $2) * 100 + $3 }')
+  sleep "$idle"
+  cpu_after=$(ps -o cputime= -p "$pid" | awk -F'[:.]' '{ print ($1 * 60 + $2) * 100 + $3 }')
+  echo "$name: footprint_mb=${footprint_mb:-unknown} cpu_ms_per_${idle}s=$(( (cpu_after - cpu_before) * 10 ))"
+done

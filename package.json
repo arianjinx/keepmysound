@@ -1,0 +1,29 @@
+{
+  "name": "keepmysound",
+  "version": "0.1.0",
+  "author": "arianjinx (https://arianpradana.me)",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "start": "bun run --cwd apps/app start",
+    "test": "bun --filter '*' test",
+    "check": "scripts/verify.sh",
+    "bench": "scripts/bench",
+    "bundle": "scripts/bundle.sh",
+    "install:app": "scripts/bundle.sh --install",
+    "score": "scripts/score",
+    "release": "scripts/release.sh"
+  },
+  "trustedDependencies": [],
+  "description": "macOS menu bar app that keeps your preferred speakers, microphone and alert-sound device selected. One native Swift binary.",
+  "license": "MIT",
+  "cask": {
+    "desc": "Keeps your preferred speakers, microphone and alert sound selected",
+    "zap": []
+  }
+}
