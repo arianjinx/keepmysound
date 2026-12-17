@@ -56,6 +56,10 @@ nonisolated enum HAL {
     }
   }
 
+  /// The first Core Audio call starts the audio system in this process, about 60 ms on an M4. Launch makes it
+  /// here, off the main thread, while AppKit starts.
+  @concurrent static func start() async { _ = read(.output) }
+
   /// Registers the callback for every watched property. Safe to call again after a service restart.
   static func listen(_ wake: Wake) {
     let context = Unmanaged.passUnretained(wake).toOpaque()
