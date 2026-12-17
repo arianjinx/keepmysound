@@ -10,8 +10,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   private lazy var lines = Side.allCases.map { _ in NSMenuItem(title: "", action: nil, keyEquivalent: "") }
   private lazy var pauseItem = NSMenuItem(title: "", action: #selector(togglePause), keyEquivalent: "")
   private lazy var applyItem = NSMenuItem(title: localized("Apply Now"), action: #selector(applyNow), keyEquivalent: "")
-  private static let active = Glyph.speakerWave.image(18, label: "KeepMySound")
-  private static let paused = Glyph.pauseCircle.image(18, label: localized("KeepMySound, paused"))
+  private static let active = Glyph.speakerWave.menuBarImage(label: "KeepMySound")
+  private static let paused = Glyph.pauseCircle.menuBarImage(label: localized("KeepMySound, paused"))
 
   init(controller: Controller) {
     self.controller = controller
