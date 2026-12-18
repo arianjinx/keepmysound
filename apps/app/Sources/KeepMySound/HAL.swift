@@ -82,9 +82,12 @@ nonisolated enum HAL {
     defaultID(side).flatMap { string($0, kAudioDevicePropertyDeviceUID) }
   }
 
+  /// Sets one default off the main actor.
+  @concurrent static func write(_ side: Side, _ device: Device) async -> Bool { set(side, device) }
+
   /// Sets one default. It looks the device up by uid at the moment of the write and refuses when the id it
-  /// finds does not report that uid, so a stale device never gets the default. Runs off the main actor.
-  @concurrent static func write(_ side: Side, _ device: Device) async -> Bool {
+  /// finds does not report that uid, so a stale device never gets the default.
+  static func set(_ side: Side, _ device: Device) -> Bool {
     guard let id = deviceID(forUID: device.uid), string(id, kAudioDevicePropertyDeviceUID) == device.uid else {
       return false
     }

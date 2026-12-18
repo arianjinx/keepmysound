@@ -34,15 +34,15 @@ final class Controller {
 
   func start() {
     notifier.onUndo = { [unowned self] side in resume(side) }
-    menu = StatusMenu(controller: self)
     HAL.listen(wake)
+    look(atLaunch: true)
+    menu = StatusMenu(controller: self)
     Task {
       for await restarted in wake.changes {
         if restarted { HAL.listen(wake) }
         schedule()
       }
     }
-    look()
   }
 
   func refresh() { snapshot = HAL.snapshot() }
@@ -86,7 +86,7 @@ final class Controller {
     }
   }
 
-  private func look() {
+  private func look(atLaunch: Bool = false) {
     guard switching == 0 else {
       lookAgain = true
       return
@@ -94,12 +94,20 @@ final class Controller {
     snapshot = HAL.snapshot()
     for effect in enforcer.evaluate(snapshot, now: ProcessInfo.processInfo.systemUptime) {
       switch effect {
-      case .switchTo(let side, let device): switchTo(side, device)
+      case .switchTo(let side, let device): if !(atLaunch && takeNow(side, device)) { switchTo(side, device) }
       case .paused(let side): notifier.paused(side)
       case .learned(let learned): if !Store.bench { Store.settings = learned }
       }
     }
     menu?.show()
+  }
+
+  /// At launch the main thread writes and reads back itself, before the status item: Core Audio answers a
+  /// call from another thread only once AppKit's launch work ends, about 20 ms later.
+  private func takeNow(_ side: Side, _ device: Device) -> Bool {
+    guard HAL.set(side, device), HAL.read(side) == device.uid else { return false }
+    enforcer.noteDefault(side, uid: device.uid)
+    return true
   }
 
   /// Writes off the main actor, reads back, retries once, then tells the enforcer what the default really is.
