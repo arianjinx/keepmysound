@@ -20,7 +20,7 @@
     "release": "scripts/release.sh"
   },
   "trustedDependencies": [],
-  "description": "macOS menu bar app that keeps your preferred speakers, microphone and alert-sound device selected. One native Swift binary.",
+  "description": "macOS menu bar app that keeps your preferred speakers, microphone and alert sound selected. One native Swift binary.",
   "license": "MIT",
   "cask": {
     "desc": "Keeps your preferred speakers, microphone and alert sound selected",
