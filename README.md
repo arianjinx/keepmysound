@@ -13,7 +13,7 @@ macOS has no priority list for audio devices. When AirPods connect, a monitor wa
 3. Open KeepMySound from Applications. Its speaker icon appears in the menu bar.
 4. Open Settings from its menu and rank your devices.
 
-KeepMySound needs macOS 13 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
+KeepMySound needs macOS 13 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions (Login Items on macOS 13 and 14), so it starts each time you log in. Turn that off with Start at Login in its menu.
 
 ## Use
 
