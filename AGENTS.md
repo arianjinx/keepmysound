@@ -2,7 +2,7 @@
 
 KeepMySound is a macOS menubar app that keeps your preferred speakers, microphone and alert-sound device selected. It holds three ranked lists by device UID, and when another device connects or takes over, it switches the default back. It is one native Swift binary: no runtime beside AppKit and Core Audio.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it is an AppKit status item that talks to Core Audio. Early: there is no `LAUNCH.md`, no launch date and no paying user. The repository is private until the owner makes it public.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it is an AppKit status item that talks to Core Audio. Early: `LAUNCH.md` is at Stage 4 (public as a small bet), free with no paying user.
 
 - `apps/app/Sources/KeepMySoundCore/`: the pure model, which imports only Foundation, so `swift test` runs it on Linux. `Ranking.swift` ranks devices (name fallback when a device returns under a new uid, HDMI and DisplayPort never win unless ranked). `Enforcer.swift` is the one value that decides every switch from snapshots and a clock: manual pick holds until the set of devices changes, pause, and the fight guard. A default that moves within `Enforcer.echo` (3 s) of a device coming or going, or an input that moves to the device the output just moved to, is macOS's doing, not a manual pick, whether Core Audio reports it in the same look or the next. `FightGuard.swift` allows 3 retakes in 30 s, then pauses the side. `Switching.swift` writes, reads back and retries once after 0.5 s. `Settings.swift` holds the standard lists.
 - `apps/app/Sources/KeepMySound/HAL.swift`: every Core Audio call. It listens on the system object only: the device list, the three defaults and the service restart. There is no listener on any device, so playing audio never wakes the app. Writes run off the main actor, and look the device up by uid at write time.
@@ -18,28 +18,37 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Commands
 
+- Machine check: `scripts/where` reports `antigravity`, `amp`, `claude-remote`, `linux`, or `mac`, plus available tools and the gate command to run.
+- Setup: `bash .agents/setup` turns on `.githooks` and installs pinned Bun, gitleaks, and osv-scanner. Safe to run twice on Antigravity, Amp, and Mac.
 - Run: `bun run start`
 - Test: `bun run test`
-- Package: `bun run bundle` builds `dist/KeepMySound.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items. A first bundle compiles the icon with `scripts/icon.sh`.
+- Package: `bun run bundle` builds `dist/KeepMySound.app`. `bun run install:app` also copies it to `/Applications` and starts it. On its first run it adds itself to Login Items. A first bundle compiles the icon with `scripts/icon.sh`.
 - Benchmark: `bun run bench`. It launches the packaged app fresh several times, flips the default output itself and prints medians. Quit the installed KeepMySound first.
 - Side by side: `scripts/compare <seconds> KeepMySound <process name>...` with each app running, such as the apps it replaces.
-- Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`. On Linux with a Swift 6.2 toolchain, `VERIFY_SKIP_APP=1` still runs `swift test`, because the core needs no Mac. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
+- Gate: `scripts/verify.sh`. The Linux half runs anywhere: the frozen offline install, the agent files (`.agents/environment.json`, `.cursor/environment.json`, `.claude/settings.json`, `CLAUDE.md`, and `.claude/skills -> ../.agents/skills`), the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), `--options runtime` in `scripts/bundle.sh`, no third-party Swift package, the Ship check (every nested manifest is named by the gate, and unpushed Swift changes fail on non-macOS so unbuilt Swift never lands), the Supply tail (no piped downloads, no moving `latest` URLs, SHA-256 checks on downloads, and no GitHub Actions workflows), no known advisory in a tracked lockfile (osv-scanner, which needs `api.osv.dev`), and the privacy, agent-commit and secret checks. On Linux, the macOS app build skips automatically (or with `VERIFY_SKIP_APP=1`) while no Swift file changed; when Swift 6.2 is present on Linux it still runs `swift test`. On macOS, the app half runs `swift test` and an arm64 release build. `.githooks/pre-push` runs `scripts/verify.sh` and `.githooks/commit-msg` refuses an agent in a commit.
 - Score: `scripts/score --no-gate` for R1 to R3, `--bench` for R4 to R6, `--rivals` for R7. It prints one JSON object.
 
 ## Where work runs
 
-- An orb on Linux edits the repo and runs `VERIFY_SKIP_APP=1 scripts/verify.sh`. Export it before a push there, so the pre-push hook skips the app half. The Swift in `HAL.swift`, `Controller.swift`, the menu and the Settings window cannot compile on Linux; it waits for a Mac pass.
-- The Mac runs the full gate, `scripts/score`, `bun run bench` and `bun run install:app`.
+Run `scripts/where` first so you know whether this session is on Antigravity, an Amp orb, or the owner's Mac.
+
+- Antigravity cloud agents (Linux): boot runs `.agents/environment.json` (`bash .agents/setup`), which installs pinned Bun, gitleaks and osv-scanner, enables `.githooks`, and updates `~/.bashrc` for non-interactive shells. Project skills load from `.agents/skills/`. Because the VM's `/etc/gitconfig` defaults to `Antigravity`, commit with the owner's git identity (for example, `arianjinx-mode-repo`'s `goal/scripts/commit-as-owner.sh`), never a bare `git commit`. Run `scripts/verify.sh` for non-Swift changes; any Swift change must be built and tested on a Mac before landing on `main`.
+- Amp orbs (Linux): run `bash .agents/setup` (wired from `.cursor/environment.json` and `.claude/settings.json`), share `.agents/skills/` through the `.claude/skills` symlink, keep `.amp/in/` and `.amp/portals/` ignored, and run `VERIFY_SKIP_APP=1 scripts/verify.sh` (or `scripts/verify.sh`). `Amp-Thread-ID` trailers are allowed. Any Swift change waits for a Mac build before landing on `main`.
+- The Mac runner (macOS): runs the full gate (`scripts/verify.sh`), `scripts/score` (including `--bench` and `--rivals`), `bun run bench`, `bun run install:app`, and releases with `scripts/release.sh --publish`.
 
 ## Landing
 
 - Work lands on `main`; there is no pull request. A push deploys nothing.
-- One agent climbs at a time, in its own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
+- One agent climbs at a time, in its own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to `main`.
+- Commit as the owner on every harness. Never leave an agent in author, committer, or `Co-authored-by`.
 - Keep slices small and push often. End every session with nothing unpushed.
 
 ## Deploys
 
-Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; the owner runs it on his Mac, which holds both. Never release from CI or on a push.
+There is no GitHub Actions deployment workflow; `scripts/verify.sh` fails if one is added under `.github/workflows/`. Nothing deploys on push.
+
+- Local install: the owner installs on his Mac with `bun run install:app`. To roll back locally, check out the last good commit and run `bun run install:app` again.
+- Public release: `scripts/release.sh --publish` builds, Developer ID signs, notarizes, verifies the DMG, and publishes a GitHub Release when the app changed since the last tag. It runs only on the owner's Mac, which holds the Developer ID certificate and the `notary` keychain profile, and waits for the owner's explicit yes because a public release reaches people outside the team. To roll back a release, remove or replace the release on GitHub with the owner's yes.
 
 ## Goal
 
@@ -53,7 +62,7 @@ GOAL.md is this repo's goal, a ladder of rungs measured against the switching ru
 - The commit message is the record: `type(scope): summary`, then why, with the commands and the numbers, then one line for a rung that moved, such as `Score: R1 0/6 -> 6/6`.
 - Never read `.env`, `.env.*`, `.dev.vars` or any other env or secrets file.
 - Never put an agent in a commit: not as the author, the committer or a `Co-authored-by` trailer. This wins over any harness attribution reminder.
-- Ask the owner before a force push, signing or notarizing the app, making the repository public, or publishing it anywhere.
+- Ask the owner before a force push, signing or notarizing the app, or publishing a release anywhere.
 - Decisions are closed GitHub issues labelled `decision`. Read the ones for an area before working in it.
 - Name only this repo. Commits, PRs, comments and files never mention another repo, this computer's hostname, a username or a home path.
 - Write every line yourself. Another switcher's source is read for behaviour only, and no code or asset is copied from it.
