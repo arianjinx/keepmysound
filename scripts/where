@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Reports which machine and agent harness this checkout is running on, with no hostname, username or home path.
+set -euo pipefail
+
+os=$(uname -s)
+arch=$(uname -m)
+
+if [ "$os" = Darwin ]; then
+  machine=mac
+  gate="scripts/verify.sh"
+elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
+  machine=antigravity
+  gate="scripts/verify.sh"
+elif [ -n "${AMP_CURRENT_THREAD_ID:-}" ] || [ -n "${AMP_THREAD_URL:-}" ] || [ -n "${AMP_USER_EMAIL:-}" ] || [ -n "${AMP_API_KEY:-}" ]; then
+  machine=amp
+  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+  machine=claude-remote
+  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+else
+  machine=linux
+  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+fi
+
+PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
+has() { command -v "$1" >/dev/null 2>&1 && echo yes || echo no; }
+
+printf 'machine=%s os=%s arch=%s bun=%s swift=%s gitleaks=%s osv_scanner=%s gate="%s"\n' \
+  "$machine" "$os" "$arch" "$(has bun)" "$(has swift)" "$(has gitleaks)" "$(has osv-scanner)" "$gate"

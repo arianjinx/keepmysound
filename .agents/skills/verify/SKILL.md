@@ -10,8 +10,9 @@ The rules are pure Swift in `KeepMySoundCore`, so `swift test --package-path app
 ## Run
 
 ```sh
-scripts/verify.sh        # the gate: tests, release build, privacy, agent and secret checks
-scripts/score --no-gate  # R1 to R3, then R2 rebuilds the package
+scripts/where            # reports antigravity, amp, linux, or mac and available tools
+scripts/verify.sh        # the gate: Linux half on cloud VMs/orbs, full tests and release build on Mac
+scripts/score --no-gate  # R1 to R3, then R2 rebuilds the package (Mac for R2; Linux with Swift 6.2 for R1/R3)
 scripts/bench            # R4 to R6, with two real output devices and the installed copy quit
 scripts/compare 20 KeepMySound <rival>...   # R7, each app running
 ```

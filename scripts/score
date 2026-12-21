@@ -117,9 +117,15 @@ fi
 
 list() { if [ $# = 0 ]; then echo '[]'; else printf '%s\n' "$@" | jq -R . | jq -sc .; fi; }
 r1_list=$(list ${r1_fails[@]+"${r1_fails[@]}"}) r2_list=$(list ${r2_fails[@]+"${r2_fails[@]}"}) r3_list=$(list ${r3_fails[@]+"${r3_fails[@]}"})
+if [ "$(uname -s)" = Darwin ]; then
+  machine="$(uname -s) $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores"
+else
+  cpu=$(awk -F: '/model name/ { gsub(/^[ \t]+/, "", $2); print $2; exit }' /proc/cpuinfo 2>/dev/null || true)
+  machine="$(uname -s) ${cpu:-$(uname -m)}, $(nproc 2>/dev/null || echo 1) cores"
+fi
 jq -cn \
   --arg commit "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo +dirty)" \
-  --arg machine "$(uname -s) $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
+  --arg machine "$machine" \
   --arg r0 "$r0" --argjson r1p $r1_pass --argjson r1t ${#rules[@]} --argjson r1f "$r1_list" \
   --argjson r2p $r2_pass --argjson r2t $r2_total --argjson r2f "$r2_list" \
   --argjson r3p $r3_pass --argjson r3t $r3_total --argjson r3f "$r3_list" --argjson all $all \
