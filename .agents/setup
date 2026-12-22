@@ -63,9 +63,9 @@ if ! osv-scanner --version 2>/dev/null | grep -x "osv-scanner version: $osv_vers
   install -m 755 "$tmp/osv-scanner" "$HOME/.local/bin/osv-scanner"
 fi
 
-# Antigravity cloud VMs source ~/.bashrc in non-interactive bash shells via BASH_ENV.
+# A cloud VM can ship an older Bun first on PATH, and its non-interactive shells source ~/.bashrc.
 # Strip Ubuntu's interactive-only early return and prepend the pinned tool directories idempotently.
-if [ "$(uname -s)" = Linux ] && { [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; }; then
+if [ "$(uname -s)" = Linux ]; then
   bashrc="$HOME/.bashrc"
   touch "$bashrc"
   sed -i '/case \$- in/,/esac/d' "$bashrc" 2>/dev/null || true
