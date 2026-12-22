@@ -18,7 +18,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Commands
 
-- Machine check: `scripts/where` reports `antigravity`, `amp`, `claude-remote`, `linux`, or `mac`, plus available tools and the gate command to run.
+- Machine check: `scripts/where` prints the machine, its size, whether Xcode is there, and any variable in `.env.example` that is not set.
 - Setup: `bash .agents/setup` turns on `.githooks` and installs pinned Bun, gitleaks, and osv-scanner. Safe to run twice on Antigravity, Amp, and Mac.
 - Run: `bun run start`
 - Test: `bun run test`
@@ -30,7 +30,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Where work runs
 
-Run `scripts/where` first so you know whether this session is on Antigravity, an Amp orb, or the owner's Mac.
+Run `scripts/where` first and say which machine this is. Load the `arianjinx-mode` skill when this session has it.
 
 - Antigravity cloud agents (Linux): boot runs `.agents/environment.json` (`bash .agents/setup`), which installs pinned Bun, gitleaks and osv-scanner, enables `.githooks`, and updates `~/.bashrc` for non-interactive shells. Project skills load from `.agents/skills/`. Because the VM's `/etc/gitconfig` defaults to `Antigravity`, commit with the owner's git identity (for example, `arianjinx-mode-repo`'s `goal/scripts/commit-as-owner.sh`), never a bare `git commit`. Run `scripts/verify.sh` for non-Swift changes; any Swift change must be built and tested on a Mac before landing on `main`.
 - Amp orbs (Linux): run `bash .agents/setup` (wired from `.cursor/environment.json` and `.claude/settings.json`), share `.agents/skills/` through the `.claude/skills` symlink, keep `.amp/in/` and `.amp/portals/` ignored, and run `VERIFY_SKIP_APP=1 scripts/verify.sh` (or `scripts/verify.sh`). `Amp-Thread-ID` trailers are allowed. Any Swift change waits for a Mac build before landing on `main`.

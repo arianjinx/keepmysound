@@ -1,29 +1,41 @@
 #!/usr/bin/env bash
-# Reports which machine and agent harness this checkout is running on, with no hostname, username or home path.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 os=$(uname -s)
-arch=$(uname -m)
-
 if [ "$os" = Darwin ]; then
   machine=mac
-  gate="scripts/verify.sh"
-elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
-  machine=antigravity
-  gate="scripts/verify.sh"
-elif [ -n "${AMP_CURRENT_THREAD_ID:-}" ] || [ -n "${AMP_THREAD_URL:-}" ] || [ -n "${AMP_USER_EMAIL:-}" ] || [ -n "${AMP_API_KEY:-}" ]; then
-  machine=amp
-  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
-elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-  machine=claude-remote
-  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+  [ -z "${AMP_ORB_REPO:-}" ] || machine=mac-satellite
+  cpus=$(sysctl -n hw.ncpu)
+  memory="$(($(sysctl -n hw.memsize) / 1048576)) MB"
 else
-  machine=linux
-  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+  if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    machine=claude-cloud
+  elif [ "${AMP_ORB:-}" = 1 ]; then
+    machine=amp-orb
+  elif [ -e /etc/NIXOS ]; then
+    machine=laptop
+  elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ] || [ -d /home/antigravity ]; then
+    machine=antigravity
+  else
+    machine=linux
+  fi
+  cpus=$(nproc)
+  memory="$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo) MB free"
 fi
 
-PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
-has() { command -v "$1" >/dev/null 2>&1 && echo yes || echo no; }
+xcode=no
+if [ "$os" = Darwin ] && xcodebuild -version >/dev/null 2>&1; then xcode=yes; fi
 
-printf 'machine=%s os=%s arch=%s bun=%s swift=%s gitleaks=%s osv_scanner=%s gate="%s"\n' \
-  "$machine" "$os" "$arch" "$(has bun)" "$(has swift)" "$(has gitleaks)" "$(has osv-scanner)" "$gate"
+env_state="no .env.example"
+if [ -f .env.example ]; then
+  missing=()
+  while IFS= read -r name; do
+    [ -n "${!name:-}" ] || grep -qsE "^$name=." .env || missing+=("$name")
+  done < <(sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' .env.example)
+  env_state=ready
+  [ "${#missing[@]}" -eq 0 ] || env_state="missing ${missing[*]}"
+fi
+
+printf 'machine: %s\nsystem: %s %s, %s CPUs, %s\nxcode: %s\nenv: %s\n' \
+  "$machine" "$os" "$(uname -m)" "$cpus" "$memory" "$xcode" "$env_state"
