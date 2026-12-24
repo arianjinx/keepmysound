@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Checks KeepMySound's switching rules and packaged app. Use after any change to apps/app/Sources/, scripts/bundle.sh or apps/app/assets/, before a commit, and when asked to prove KeepMySound keeps the preferred devices.
+description: Checks KeepMySound's switching rules and packaged app. Use to check the one thing a change to apps/app/Sources/, scripts/bundle.sh or apps/app/assets/ touched, and when asked to prove KeepMySound keeps the preferred devices.
 ---
 
 # Verify KeepMySound
