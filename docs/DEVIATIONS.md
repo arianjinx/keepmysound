@@ -4,7 +4,7 @@ Intended differences from a rule in GOAL.md, with the reason.
 
 ## Apple silicon only
 
-`dist/KeepMySound.app` holds an arm64 binary and no Intel slice, as in the maker's other menu bar apps. Intel Macs top out at macOS 26, and the owner runs an Apple silicon Mac. To bring Intel back, add `--arch x86_64` to `scripts/bundle.sh` and test it on an Intel Mac, not under Rosetta.
+`dist/KeepMySound.app` holds an arm64 binary and no Intel slice, as in the maker's other menu bar apps. Intel Macs top out at macOS 26, and the owner runs an Apple silicon Mac. To bring Intel back, add `--arch x86_64` to scripts/bundle.sh and test it on an Intel Mac, not under Rosetta.
 
 ## The minimum is macOS 13
 
