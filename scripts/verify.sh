@@ -83,10 +83,17 @@ if [ -n "$workflows" ]; then
   fail "native Apple apps keep no GitHub Actions workflows (found: $workflows); release from the owner's Mac with scripts/release.sh --publish"
 fi
 
-# Advisories: no package in a tracked lockfile has a known advisory in OSV.
-# It asks api.osv.dev on every run, so a new advisory fails an unchanged tree.
+# Advisories: no lockfile this push changes locks a package with a known advisory in OSV. A lockfile counts when it, or
+# the osv-scanner.toml beside it, differs from where the branch left origin/main. ADVISORIES=all, or no origin/main,
+# scans every one. The owner's daily run finds a warning published later against an unchanged lockfile.
+landed=
+[ "${ADVISORIES:-}" = all ] || landed=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null) || landed=
 lockfiles=()
-while IFS= read -r lockfile; do lockfiles+=(-L "$lockfile"); done < <(git ls-files -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
+while IFS= read -r -d '' lockfile; do
+  if [ -z "$landed" ] || ! git --literal-pathspecs diff --quiet "$landed" -- "$lockfile" "$(dirname "$lockfile")/osv-scanner.toml"; then
+    lockfiles+=(-L "$lockfile")
+  fi
+done < <(git ls-files -z -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
   ':(glob)**/pnpm-lock.yaml' ':(glob)**/yarn.lock' ':(glob)**/Cargo.lock' ':(glob)**/go.mod' ':(glob)**/uv.lock' \
   ':(glob)**/poetry.lock' ':(glob)**/Package.resolved' ':(glob)**/Gemfile.lock' ':(glob)**/pubspec.lock')
 if [ "${#lockfiles[@]}" -gt 0 ]; then
