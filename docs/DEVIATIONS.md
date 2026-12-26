@@ -21,7 +21,3 @@ A ranked list that names no connected device leaves whatever macOS picked, so un
 ## Defaults are matched by name before a uid is known
 
 The standard lists name the ROBOT RB220 and the FIFINE K678 Microphone by name only, because their uids are unknown until the first run on the owner's Mac. The first look that sees a device by that name saves its uid, and the match runs on the uid from then on. A device that returns under a new uid is pointed at the new one the same way.
-
-## Linux tests
-
-The core imports only Foundation, so `swift test` runs on Linux and the orb half of the gate runs it when it finds a Swift 6.2 toolchain. The Core Audio, AppKit and notification code only builds on a Mac.

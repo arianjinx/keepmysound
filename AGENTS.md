@@ -40,7 +40,6 @@ Run `scripts/where` first and say which machine this is. Load the `arianjinx-mod
 
 - Work lands on `main`; there is no pull request. A push deploys nothing.
 - One agent climbs at a time, in its own worktree. End every slice with `git pull --rebase && git push` (the pre-push hook runs the gate) to `main`.
-- Commit as the owner on every harness. Never leave an agent in author, committer, or `Co-authored-by`.
 - Keep slices small and push often. End every session with nothing unpushed.
 
 ## Deploys
