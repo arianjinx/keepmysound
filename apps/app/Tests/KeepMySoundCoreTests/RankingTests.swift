@@ -75,9 +75,10 @@ import KeepMySoundCore
 
   @Test func `editing keeps the list sane`() {
     var ranking = Ranking([.device(uid: nil, name: "A"), .others])
-    ranking.add(airpods)
+    let added = Rank.device(uid: airpods.uid, name: airpods.name)
+    ranking.add(added)
     #expect(ranking.items == [.device(uid: nil, name: "A"), .device(uid: "airpods", name: "AirPods Pro"), .others])
-    ranking.add(airpods)
+    ranking.add(added)
     #expect(ranking.items.count == 3)
     ranking.move(1, by: -1)
     #expect(ranking.items.first == .device(uid: "airpods", name: "AirPods Pro"))

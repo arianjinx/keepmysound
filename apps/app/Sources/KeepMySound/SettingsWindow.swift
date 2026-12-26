@@ -52,7 +52,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     window.contentView = content
     window.center()
     window.setFrameAutosaveName("Settings")
-    rebuild()
   }
 
   func show() {

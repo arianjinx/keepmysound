@@ -98,7 +98,7 @@ actor Calls {
   @Test func `settings survive a round trip through JSON`() {
     var settings = Settings.standard
     settings.alertFollowsOutput = false
-    settings.input.add(airpods)
+    settings.input.add(.device(uid: airpods.uid, name: airpods.name))
     #expect(Settings.decode(settings.json()) == settings)
   }
 

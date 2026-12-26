@@ -89,12 +89,6 @@ public struct Ranking: Codable, Hashable, Sendable {
     }
     items.insert(rank, at: items.firstIndex(of: .others) ?? items.endIndex)
   }
-
-  public mutating func add(_ device: Device) {
-    let listed = items.contains { if case .device(let uid, _) = $0 { uid == device.uid } else { false } }
-    guard !listed else { return }
-    add(.device(uid: device.uid, name: device.name))
-  }
 }
 
 public enum Decision: Equatable, Sendable {
