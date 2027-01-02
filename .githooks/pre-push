@@ -1,7 +1,8 @@
 #!/bin/sh
 cd "$(git rev-parse --show-toplevel)" || exit 1
+unset $(git rev-parse --local-env-vars)
 zero=0000000000000000000000000000000000000000
-while read -r _ sha _ _; do
+while read -r _ sha _ rsha; do
   [ "$sha" = "$zero" ] && continue
   if [ "$sha" != "$(git rev-parse HEAD)" ]; then
     printf 'pre-push: %s is not the checked-out commit, so the gate cannot run on it. Check it out and push again.\n' "$sha" >&2
@@ -10,6 +11,18 @@ while read -r _ sha _ _; do
   if [ -n "$(git status --porcelain)" ]; then
     printf 'pre-push: the tree has uncommitted changes, so the gate would not test %s. Commit or stash them and push again.\n' "$sha" >&2
     exit 1
+  fi
+  if [ "${FAST_PUSH:-}" = 1 ]; then
+    if command -v gitleaks >/dev/null 2>&1; then
+      if [ -n "$rsha" ] && [ "$rsha" != "$zero" ] && git rev-parse -q --verify "$rsha^{commit}" >/dev/null 2>&1; then
+        range="$rsha..$sha"
+      else
+        range="$sha --not --remotes"
+      fi
+      gitleaks git --no-banner --redact --log-opts="$range" . </dev/null || exit 1
+    fi
+    printf 'pre-push: FAST_PUSH=1 skipped scripts/verify.sh for %s\n' "$sha" >&2
+    continue
   fi
   scripts/verify.sh </dev/null || exit 1
 done

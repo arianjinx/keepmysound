@@ -51,7 +51,7 @@ need() { command -v "$1" >/dev/null || apt_install "${2:-$1}"; }
 fetch() {
   local url=$1 file=$2 sum=${3:-} got
   [ -n "$sum" ] || sum=$(awk -v name="${url#"${url%/*/*}/"}" '$2 == name { print $1 }' <<<"$pins")
-  [ -n "$sum" ] || fail "no pinned SHA-256 for $url; add it to repo/templates/setup in the arianjinx-mode skill" || return 1
+  [ -n "$sum" ] || fail "no pinned SHA-256 for $url; add it to templates/setup in the arianjinx-repo skill" || return 1
   need curl || return 1
   curl -fsSL -o "$tmp/download" "$url" || return 1
   got=$({ sha256sum "$tmp/download" 2>/dev/null || shasum -a 256 "$tmp/download"; } | cut -d' ' -f1)
@@ -72,7 +72,7 @@ expose() {
   while IFS= read -r found; do
     [ ! "$found" -ef "$target" ] || return 0
     as_root ln -sfn "$target" "$found" </dev/null 2>/dev/null || return 0
-  done < <(PATH=$machine_path type -ap "$1" || true; echo "/usr/local/bin/$1")
+  done < <(PATH=$machine_path; type -ap "$1" || true; echo "/usr/local/bin/$1")
 }
 
 remember() {
