@@ -11,8 +11,7 @@ final class Controller {
   private var menu: StatusMenu?
   private lazy var settingsWindow = SettingsWindow(controller: self)
   private var pending: Task<Void, Never>?
-  private var switching = 0
-  private var lookAgain = false
+  private var turn = Turn()
 
   /// A burst of Core Audio calls, such as AirPods connecting, settles into one look.
   private static let debounce = Duration.milliseconds(30)
@@ -50,24 +49,24 @@ final class Controller {
   func togglePause() {
     enforcer.isPaused.toggle()
     Store.paused = enforcer.isPaused
-    look()
+    look(for: .person)
   }
 
   /// Lifts every hold and applies the lists now.
   func applyNow() {
     enforcer.resume()
-    look()
+    look(for: .person)
   }
 
   func resume(_ side: Side) {
     enforcer.resume(side)
-    look()
+    look(for: .person)
   }
 
   func update(_ settings: Settings) {
     Store.settings = settings
     enforcer.update(settings)
-    look()
+    look(for: .person)
   }
 
   func resetToDefaults() {
@@ -86,11 +85,8 @@ final class Controller {
     }
   }
 
-  private func look(atLaunch: Bool = false) {
-    guard switching == 0 else {
-      lookAgain = true
-      return
-    }
+  private func look(for ask: Ask = .audio, atLaunch: Bool = false) {
+    guard turn.ask(ask) else { return }
     snapshot = HAL.snapshot()
     for effect in enforcer.evaluate(snapshot, now: ProcessInfo.processInfo.systemUptime) {
       switch effect {
@@ -107,23 +103,20 @@ final class Controller {
   private func takeNow(_ side: Side, _ device: Device) -> Bool {
     guard HAL.set(side, device), HAL.read(side) == device.uid else { return false }
     enforcer.noteDefault(side, uid: device.uid)
+    snapshot.defaults[side] = device.uid
     return true
   }
 
   /// Writes off the main actor, reads back, retries once, then tells the enforcer what the default really is.
-  /// A change that arrived meanwhile gets its look after the write ends, unless the write failed: a device
-  /// that refuses the default is not asked again until something else changes.
+  /// `Turn` decides whether a change that arrived meanwhile gets its look once the last write ends.
   private func switchTo(_ side: Side, _ device: Device) {
-    switching += 1
+    turn.begin(side, device, from: snapshot)
     Task {
       let landed = await switchCarefully(side, to: device, using: Self.io) { duration in
         _ = try? await Task.sleep(for: duration)
       }
       enforcer.noteDefault(side, uid: landed)
-      switching -= 1
-      guard switching == 0 else { return }
-      let again = lookAgain && landed == device.uid
-      lookAgain = false
+      let again = turn.finish(side, landed: landed == device.uid) { HAL.snapshot() }
       if again { look() } else { menu?.show() }
     }
   }
